@@ -1,0 +1,606 @@
+{
+  "name": "Meeting-to-Execution",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1cba9dd3-69a7-4104-9426-e654f022ce0f",
+              "name": "meeting_title",
+              "value": "={{ $json['Meeting Title'] }}",
+              "type": "string"
+            },
+            {
+              "id": "71a407d4-93ad-4442-981a-cda32789de66",
+              "name": "transcript",
+              "value": "={{ $json['Transcript'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -32,
+        192
+      ],
+      "id": "eaf8715f-02d8-4cb1-94c8-0c80b8c06994",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "={\n  \"summary\": \"...\",\n  \"decisions\": [\"...\"],\n  \"blockers\": [\"...\"]\n}\nTranscript:\n{{ $('Edit Fields').item.json.transcript }}\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        -112
+      ],
+      "id": "e668ebe0-73a1-4f55-ac30-35df8063f923",
+      "name": "Summarizer Agent",
+      "credentials": {
+        "openAiApi": {
+          "id": "IhwyeCSazmmla9NQ",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Extract ALL actionable tasks mentioned in the meeting transcript, including vague or unassigned ones.\nReturn ONLY a valid JSON object in this exact shape:\n{\n  \"tasks\": [\n    { \"owner\": \"...\", \"task\": \"...\", \"deadline\": \"YYYY-MM-DD\", \"confidence\": 0.0 }\n  ]\n}\nRules:\n- Include a task even if the owner or deadline is unknown or unstated.\n- Do NOT guess or invent an owner or a deadline. If it is not explicitly stated in the transcript, set that value to null.\n- \"confidence\" is how certain you are this is a real, clearly-defined task (0.0 to 1.0). Give vague or unassigned tasks a LOW confidence (below 0.7).\n\nTranscript:\n{{ $('Edit Fields').item.json.transcript }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        704,
+        192
+      ],
+      "id": "2457fc8e-a1f7-463d-b09e-79d3f498e056",
+      "name": "Task Extractor Agent",
+      "credentials": {
+        "openAiApi": {
+          "id": "IhwyeCSazmmla9NQ",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output[0].content[0].text.tasks",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        0
+      ],
+      "id": "cd1b3edb-c2d3-422e-ba04-eb50c46fab9b",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=You are a task priority classifier. Classify the task below as High, Medium, or Low.\nRules: production blockers or urgent deliverables = High; important but not urgent = Medium; optional/nice-to-have = Low.\nReturn ONLY valid JSON: { \"priority\": \"High\" }\n\nTask: {{ $json.task }}\nOwner: {{ $json.owner }}\nDeadline: {{ $json.deadline }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1264,
+        128
+      ],
+      "id": "b0b880ca-c6b3-4300-b576-02515a20c83a",
+      "name": "Priority Classifier Agent",
+      "credentials": {
+        "openAiApi": {
+          "id": "IhwyeCSazmmla9NQ",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Analyze the overall sentiment of this meeting transcript. Return ONLY valid JSON:\n{ \"overall_sentiment\": \"Positive|Neutral|Negative|Stressful\", \"urgency_level\": \"High|Medium|Low\", \"blocker_detected\": true, \"confidence\": 0.0 }\n\nTranscript: {{ $('Edit Fields').item.json.transcript }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        192,
+        192
+      ],
+      "id": "296dff70-37f9-4762-93a1-03bd3a6dc870",
+      "name": "Sentiment Agent",
+      "credentials": {
+        "openAiApi": {
+          "id": "IhwyeCSazmmla9NQ",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const tasks = $('Split Out').all();\nconst sentiment = $('Sentiment Agent').first().json.output[0].content[0].text;\nconst meetingTitle = $('Edit Fields').first().json.meeting_title;\n\nreturn items.map((item, i) => {\n  const t = tasks[i].json;\n  const priority = item.json.output[0].content[0].text.priority;\n\n  const owner = t.owner;\n  const deadline = t.deadline;\n  const confidence = t.confidence ?? 0;\n\n  let needsReview = false;\n  const reasons = [];\n  if (!owner) { needsReview = true; reasons.push('missing owner'); }\n  if (!deadline) { needsReview = true; reasons.push('missing deadline'); }\n  if (confidence < 0.7) { needsReview = true; reasons.push('low confidence'); }\n\n  const attentionFlag = sentiment.overall_sentiment === 'Stressful' || sentiment.overall_sentiment === 'Negative';\n  const urgent = priority === 'High';\n\n  return {\n    json: {\n      meeting_title: meetingTitle,\n      owner: owner,\n      task: t.task,\n      deadline: deadline,\n      confidence: confidence,\n      priority: priority,\n      overall_sentiment: sentiment.overall_sentiment,\n      urgency_level: sentiment.urgency_level,\n      blocker_detected: sentiment.blocker_detected,\n      attention_flag: attentionFlag,\n      urgent: urgent,\n      needs_review: needsReview,\n      review_reasons: reasons.join(', '),\n      status: needsReview ? 'Needs Review' : 'Pending'\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1616,
+        128
+      ],
+      "id": "a0fe4b46-46a2-4c30-bdc5-6abe1cf8142c",
+      "name": "Validation Layer"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "32847122-51a0-410c-8712-57fa7f6d4186",
+              "leftValue": "={{ $json.needs_review }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1824,
+        128
+      ],
+      "id": "1282ec3f-4d4c-48de-8928-a984474898f0",
+      "name": "Needs Review?"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1yB92Fm9ylT7gQnaex68jnz1qgP5e9bBfyT96H9BVAG0",
+          "mode": "list",
+          "cachedResultName": "Meeting Tasks",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yB92Fm9ylT7gQnaex68jnz1qgP5e9bBfyT96H9BVAG0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yB92Fm9ylT7gQnaex68jnz1qgP5e9bBfyT96H9BVAG0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Meeting": "={{ $json.meeting_title }}",
+            "Owner": "={{ $json.owner }}",
+            "Task": "={{ $json.task }}",
+            "Priority": "={{ $json.priority }}",
+            "Deadline": "={{ $json.deadline }}",
+            "Sentiment": "={{ $json.overall_sentiment }}",
+            "Status": "={{ $json.status }}",
+            "Urgent": "={{ $json.urgent }}"
+          },
+          "matchingColumns": [
+            "Meeting"
+          ],
+          "schema": [
+            {
+              "id": "Meeting",
+              "displayName": "Meeting",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Owner",
+              "displayName": "Owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Task",
+              "displayName": "Task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Deadline",
+              "displayName": "Deadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sentiment",
+              "displayName": "Sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Urgent",
+              "displayName": "Urgent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2032,
+        224
+      ],
+      "id": "22330b27-58dd-4c29-81a9-ab36b82b7b20",
+      "name": "Store Tasks",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "oOY0k9VCGKdogBKB",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "harsh.23bcs10021@sst.scaler.com",
+        "subject": "=New Task Assigned: {{ $json.Task }}",
+        "emailType": "text",
+        "message": "=Hi {{ $json.Owner }},\n\nYou have been assigned a new task from the meeting \"{{ $json.Meeting }}\".\n\nTask: {{ $json.Task }}\nPriority: {{ $json.Priority }}\nDeadline: {{ $json.Deadline }}\nUrgent: {{ $json.Urgent }}\n\nMeeting sentiment: {{ $json.Sentiment }}\n\nPlease track this task to completion.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        224
+      ],
+      "id": "eec86b30-8757-426c-8330-6149885a7adf",
+      "name": "Send a message",
+      "webhookId": "694835af-1575-4936-8b7d-df1fa50cd700",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "InjMGL9b3Hc430fE",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "harsh.23bcs10021@sst.scaler.com",
+        "subject": "=Task needs review: {{ $json.task }}",
+        "emailType": "text",
+        "message": "=A task extracted from the meeting \"{{ $json.meeting_title }}\" needs manual review before it can be assigned.\n\nTask: {{ $json.task }}\nOwner: {{ $json.owner }}\nDeadline: {{ $json.deadline }}\nConfidence: {{ $json.confidence }}\n\nReason(s) flagged: {{ $json.review_reasons }}\n\nPlease review and correct this task manually.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2032,
+        64
+      ],
+      "id": "2b5ee1a7-3651-44b4-a5ca-f932d9dc7a02",
+      "name": "Human Review",
+      "webhookId": "48d3a09b-6583-4407-a903-58cd96940c78",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "InjMGL9b3Hc430fE",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Meeting to Execution",
+        "formDescription": "Paste a meeting transcript to extract and assign tasks.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Meeting Title",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Transcript",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thanks! Your meeting is being processed and tasks will be assigned shortly."
+            }
+          },
+          "useWorkflowTimezone": false
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -320,
+        192
+      ],
+      "id": "eb966fa8-bf71-4e55-aad5-f38aa7e79d9c",
+      "name": "On form submission",
+      "webhookId": "897bf62e-d228-4234-9f5b-3ef07bd94567"
+    }
+  ],
+  "pinData": {
+    "Edit Fields": [
+      {
+        "json": {
+          "meeting_title": "Sprint Planning Meeting",
+          "transcript": "The payment module is failing in production and needs immediate attention. Harsh will fix the backend API by Wednesday. Rahul will redesign the dashboard by next Monday. The client is unhappy with deployment delays."
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Sentiment Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarizer Agent": {
+      "main": [
+        [
+          {
+            "node": "Task Extractor Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Task Extractor Agent": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Priority Classifier Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Priority Classifier Agent": {
+      "main": [
+        [
+          {
+            "node": "Validation Layer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validation Layer": {
+      "main": [
+        [
+          {
+            "node": "Needs Review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Review?": {
+      "main": [
+        [
+          {
+            "node": "Human Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Store Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Tasks": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sentiment Agent": {
+      "main": [
+        [
+          {
+            "node": "Summarizer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "bc0bee62-4fd7-47fa-978d-fbd15237c9af",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "732717711e77a923588c83de3cbd11271596d02ee0c792330d53cfa159ceaf06"
+  },
+  "id": "6e3FPg45IkVhfHLY",
+  "tags": []
+}

@@ -1,0 +1,123 @@
+{
+  "description": "Representative output for the sample-input.json transcript. AI fields (deadlines, confidence) will vary slightly between runs.",
+  "ai_agent_outputs": {
+    "sentiment_agent": {
+      "overall_sentiment": "Negative",
+      "urgency_level": "High",
+      "blocker_detected": true,
+      "confidence": 0.8
+    },
+    "summarizer_agent": {
+      "summary": "The payment module is failing in production and requires urgent attention. Tasks were assigned to Harsh and Rahul, and client dissatisfaction with deployment delays was raised.",
+      "decisions": [
+        "Harsh will fix the backend API by Wednesday.",
+        "Rahul will redesign the dashboard by next Monday."
+      ],
+      "blockers": [
+        "Payment module failing in production.",
+        "Client unhappy with deployment delays."
+      ]
+    },
+    "task_extractor_agent": {
+      "tasks": [
+        { "owner": "Harsh", "task": "fix the backend API", "deadline": "2026-06-03", "confidence": 1 },
+        { "owner": "Rahul", "task": "redesign the dashboard", "deadline": "2026-06-08", "confidence": 1 },
+        { "owner": null, "task": "address client unhappiness with deployment delays", "deadline": null, "confidence": 0.5 }
+      ]
+    },
+    "priority_classifier_agent": [
+      { "priority": "High" },
+      { "priority": "Medium" },
+      { "priority": "Medium" }
+    ]
+  },
+  "validation_layer_output": [
+    {
+      "meeting_title": "Sprint Planning Meeting",
+      "owner": "Harsh",
+      "task": "fix the backend API",
+      "deadline": "2026-06-03",
+      "confidence": 1,
+      "priority": "High",
+      "overall_sentiment": "Negative",
+      "urgency_level": "High",
+      "blocker_detected": true,
+      "attention_flag": true,
+      "urgent": true,
+      "needs_review": false,
+      "review_reasons": "",
+      "status": "Pending"
+    },
+    {
+      "meeting_title": "Sprint Planning Meeting",
+      "owner": "Rahul",
+      "task": "redesign the dashboard",
+      "deadline": "2026-06-08",
+      "confidence": 1,
+      "priority": "Medium",
+      "overall_sentiment": "Negative",
+      "urgency_level": "High",
+      "blocker_detected": true,
+      "attention_flag": true,
+      "urgent": false,
+      "needs_review": false,
+      "review_reasons": "",
+      "status": "Pending"
+    },
+    {
+      "meeting_title": "Sprint Planning Meeting",
+      "owner": null,
+      "task": "address client unhappiness with deployment delays",
+      "deadline": null,
+      "confidence": 0.5,
+      "priority": "Medium",
+      "overall_sentiment": "Negative",
+      "urgency_level": "High",
+      "blocker_detected": true,
+      "attention_flag": true,
+      "urgent": false,
+      "needs_review": true,
+      "review_reasons": "missing owner, missing deadline, low confidence",
+      "status": "Needs Review"
+    }
+  ],
+  "routing": {
+    "valid_tasks_stored_and_notified": [
+      "fix the backend API",
+      "redesign the dashboard"
+    ],
+    "routed_to_human_review": [
+      "address client unhappiness with deployment delays"
+    ]
+  },
+  "google_sheet_rows_appended": [
+    {
+      "Meeting": "Sprint Planning Meeting",
+      "Owner": "Harsh",
+      "Task": "fix the backend API",
+      "Priority": "High",
+      "Deadline": "2026-06-03",
+      "Sentiment": "Negative",
+      "Status": "Pending",
+      "Urgent": true
+    },
+    {
+      "Meeting": "Sprint Planning Meeting",
+      "Owner": "Rahul",
+      "Task": "redesign the dashboard",
+      "Priority": "Medium",
+      "Deadline": "2026-06-08",
+      "Sentiment": "Negative",
+      "Status": "Pending",
+      "Urgent": false
+    }
+  ],
+  "emails_sent": {
+    "assignment_notifications": 2,
+    "human_review_requests": 1,
+    "human_review_example": {
+      "subject": "Task needs review: address client unhappiness with deployment delays",
+      "reasons": "missing owner, missing deadline, low confidence"
+    }
+  }
+}

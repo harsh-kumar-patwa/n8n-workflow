@@ -1,0 +1,162 @@
+{
+  "name": "Daily-Reminder",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8626b9be-4366-42e6-9433-8a0e5f9c4eaf",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1yB92Fm9ylT7gQnaex68jnz1qgP5e9bBfyT96H9BVAG0",
+          "mode": "list",
+          "cachedResultName": "Meeting Tasks",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yB92Fm9ylT7gQnaex68jnz1qgP5e9bBfyT96H9BVAG0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yB92Fm9ylT7gQnaex68jnz1qgP5e9bBfyT96H9BVAG0/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "1616fd7c-a854-4481-a03a-e1159a8d53c8",
+      "name": "Read Tasks",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "oOY0k9VCGKdogBKB",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "751cc798-b6a4-4ea7-b7c1-a7ba82c0d4c4",
+              "leftValue": "={{ $json.Status }}",
+              "rightValue": "Completed",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "c7b1c008-2a15-4717-8a3a-132ae8b5a1f9",
+      "name": "Only Pending"
+    },
+    {
+      "parameters": {
+        "sendTo": "harsh.23bcs10021@sst.scaler.com",
+        "subject": "=Reminder: Task \"{{ $json.Task }}\" is still pending",
+        "emailType": "text",
+        "message": "=Hi {{ $json.Owner }},\n\nThis is a reminder that your assigned task is still pending.\n\nTask: {{ $json.Task }}\nPriority: {{ $json.Priority }}\nDeadline: {{ $json.Deadline }}\nStatus: {{ $json.Status }}\n\nPlease update the status once completed.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "a3736699-0101-43a7-954b-338a068ff118",
+      "name": "Send Reminder",
+      "webhookId": "72955b0b-ed89-41c7-a531-14e21686c454",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "InjMGL9b3Hc430fE",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Tasks": {
+      "main": [
+        [
+          {
+            "node": "Only Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only Pending": {
+      "main": [
+        [
+          {
+            "node": "Send Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "bbf89aa8-350c-4c5b-9321-878b454402ce",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "732717711e77a923588c83de3cbd11271596d02ee0c792330d53cfa159ceaf06"
+  },
+  "id": "ooTvD6Khh3C6Www6",
+  "tags": []
+}

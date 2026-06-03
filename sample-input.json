@@ -1,0 +1,4 @@
+{
+  "meeting_title": "Sprint Planning Meeting",
+  "transcript": "The payment module is failing in production and needs immediate attention. Harsh will fix the backend API by Wednesday. Rahul will redesign the dashboard by next Monday. The client is unhappy with deployment delays and this needs to be addressed."
+}
